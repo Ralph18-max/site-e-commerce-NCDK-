@@ -7,6 +7,7 @@ import Register from './pages/Register';
 import Products from './pages/Products';
 import Cart from './pages/Cart';
 import VendorDashboard from './pages/VendorDashboard';
+import Orders from './pages/Orders'; 
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
           <Route path="/products" element={<Products />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/vendor" element={<VendorDashboard />} />
+           <Route path="/orders" element={<Orders />} />
         </Routes>
       </div>
       <Footer />

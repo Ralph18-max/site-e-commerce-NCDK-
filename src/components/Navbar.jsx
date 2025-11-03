@@ -70,7 +70,10 @@ function Navbar() {
               </>
             )}
             {token && userType === 'visiteur' && (
-              <MenuItem component={RouterLink} to="/cart" onClick={handleClose}>Panier</MenuItem>
+               <>
+               <MenuItem component={RouterLink} to="/cart" onClick={handleClose}>Panier</MenuItem>
+               <MenuItem component={RouterLink} to="/orders" onClick={handleClose}>Mes Commandes</MenuItem>
+              </>
             )}
             {token && userType === 'vendeur' && (
               <MenuItem component={RouterLink} to="/vendor" onClick={handleClose}>Dashboard Vendeur</MenuItem>
@@ -90,11 +93,15 @@ function Navbar() {
             </>
           )}
           {token && userType === 'visiteur' && (
-            <Button component={RouterLink} to="/cart" color="inherit">Panier</Button>
+            <>
+              <Button component={RouterLink} to="/cart" color="inherit">Panier</Button>
+              <Button component={RouterLink} to="/orders" color="inherit">Mes Commandes</Button>
+            </>
           )}
           {token && userType === 'vendeur' && (
             <Button component={RouterLink} to="/vendor" color="inherit">Dashboard Vendeur</Button>
           )}
+          
           {token && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography sx={{ color: '#ffeb3b' }}>{username} ({userType})</Typography>
