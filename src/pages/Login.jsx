@@ -1,137 +1,204 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Box, Typography, TextField, Button, Fade, Grow, Snackbar, Alert, Slide } from '@mui/material';
+import { useState } from 'react';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import {
+  Container,
+  Box,
+  Card,
+  CardContent,
+  TextField,
+  Button,
+  Typography,
+  Alert,
+  InputAdornment,
+  IconButton,
+  Link,
+  Divider,
+  CircularProgress,
+} from '@mui/material';
+import { Visibility, VisibilityOff, Login as LoginIcon, ArrowForward } from '@mui/icons-material';
 import api from '../services/api';
-
-
-function SlideTransition(props) {
-  return <Slide {...props} direction="up" />;
-}
 
 function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [showTitle, setShowTitle] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'error' });
-
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-
-  useEffect(() => {
-    setTimeout(() => setShowTitle(true), 300);
-    setTimeout(() => setShowForm(true), 800);
-  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setLoading(true);
+
     try {
       const response = await api.post('/token/', { username, password });
       localStorage.setItem('token', response.data.access);
       localStorage.setItem('refresh', response.data.refresh);
       localStorage.setItem('user_type', response.data.user_type);
       localStorage.setItem('username', response.data.username);
-      
-      setSnackbar({ open: true, message: 'Connexion réussie !', severity: 'success' });
-      setTimeout(() => navigate('/products'), 1200); 
+      navigate('/products');
     } catch (err) {
-      setSnackbar({ open: true, message: 'Identifiants incorrects', severity: 'error' });
+      setError(err.response?.data?.detail || 'Identifiants incorrects');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleCloseSnackbar = () => {
-    setSnackbar({ ...snackbar, open: false });
+  // 🎨 Couleur marron doré personnalisée
+  const brownFocus = {
+    '& label.Mui-focused': { color: '#A0522D' },
+    '& .MuiOutlinedInput-root': {
+      '& fieldset': { borderColor: 'rgba(160, 82, 45, 0.4)' },
+      '&:hover fieldset': { borderColor: '#C68642' },
+      '&.Mui-focused fieldset': { borderColor: '#A0522D' },
+    },
   };
 
   return (
     <Box
       sx={{
+        minHeight: 'calc(100vh - 200px)',
         display: 'flex',
-        justifyContent: 'center',
         alignItems: 'center',
-        minHeight: 'calc(100vh - 80px)',
-        p: 2,
-      }}
-    >
-      <Box sx={{ width: '100%', maxWidth: 400 }}>
-        
-        <Fade in={showTitle} timeout={1000}>
-          <Typography variant="h4" component="h2" sx={{ mb: 3, textAlign: 'center' }}>
-            Connexion
-          </Typography>
-        </Fade>
+        background: 'linear-gradient(135deg, #f3e6da 0%, #d9c3a2 100%)',
+        py: 8,
+    }}>
+      <Container maxWidth="sm">
+        <Card
+          sx={{
+            transition: 'box-shadow 0.4s ease, background 0.4s ease',
+            background: 'linear-gradient(145deg, #fff9f0ee, #f4ede0ee)',
+            border: '1px solid rgba(160, 82, 45, 0.1)',
+            boxShadow: '0 8px 25px rgba(160, 82, 45, 0.12)',
+            backdropFilter: 'blur(8px)',
+            '&:hover': {
+              boxShadow: '0 10px 28px rgba(160, 82, 45, 0.18)',
+              background: 'linear-gradient(145deg, #fffaf3, #f6efe4)',
+            },
+          }}
+        >
+          <CardContent sx={{ p: { xs: 3, sm: 5 } }}>
+            {/* Header */}
+            <Box textAlign="center" mb={4}>
+              <Box
+                sx={{
+                  width: 80,
+                  height: 80,
+                  mx: 'auto',
+                  mb: 3,
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #A0522D, #C68642)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 6px 20px rgba(160, 82, 45, 0.25)',
+                }}
+              >
+                <LoginIcon sx={{ fontSize: 40, color: 'white' }} />
+              </Box>
+              <Typography
+                variant="h4"
+                fontWeight={800}
+                gutterBottom
+                sx={{
+                  background: 'linear-gradient(135deg, #A0522D, #C68642)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}
+              >
+                Connexion
+              </Typography>
+              <Typography variant="body1" sx={{ color: '#5c4432' }}>
+                Bienvenue ! Connectez-vous à votre compte
+              </Typography>
+            </Box>
 
-        <Grow in={showForm} timeout={1000}>
-          <Box
-            component="form"
-            onSubmit={handleSubmit}
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-              backgroundColor: 'background.paper',
-              p: 4,
-              borderRadius: 2,
-              boxShadow: 3,
-            }}
-          >
-            <TextField
-              label="Nom d'utilisateur"
-              variant="outlined"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              fullWidth
-              sx={{
-                '& .MuiInputBase-input': { fontSize: '1.5rem' },
-                '& .MuiInputLabel-root': { fontSize: '1.2rem' },
-              }}
-            />
+            {error && (
+              <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
+                {error}
+              </Alert>
+            )}
 
-            <TextField
-              label="Mot de passe"
-              type="password"
-              variant="outlined"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              fullWidth
-              sx={{
-                '& .MuiInputBase-input': { fontSize: '1.5rem' },
-                '& .MuiInputLabel-root': { fontSize: '1.2rem' },
-              }}
-            />
+            {/* Form */}
+            <form onSubmit={handleSubmit}>
+              <TextField
+                fullWidth
+                label="Nom d'utilisateur"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                sx={{ mb: 3, ...brownFocus }}
+                autoFocus
+              />
 
-            <Button
-              type="submit"
-              variant="contained"
-              color="primary"
-              size="large"
-              sx={{
-                mt: 1,
-                fontWeight: 'bold',
-                transition: 'transform 0.3s',
-                '&:hover': { transform: 'scale(1.05)' },
-              
-              }}
-            >
-              Se connecter
-            </Button>
-          </Box>
-        </Grow>
-      </Box>
+              <TextField
+                fullWidth
+                label="Mot de passe"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                sx={{ mb: 4, ...brownFocus }}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton onClick={() => setShowPassword(!showPassword)} edge="end">
+                        {showPassword ? <VisibilityOff /> : <Visibility />}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
+              />
 
-      {/* Snackbar pour notifications */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        TransitionComponent={SlideTransition}
-      >
-        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+              <Button
+                type="submit"
+                fullWidth
+                variant="contained"
+                size="large"
+                disabled={loading}
+                endIcon={loading ? <CircularProgress size={20} color="inherit" /> : <ArrowForward />}
+                sx={{
+                  py: 1.5,
+                  fontSize: '1.1rem',
+                  borderRadius: 3,
+                  fontWeight: 600,
+                  background: 'linear-gradient(135deg, #C68642, #A0522D)',
+                  color: 'white',
+                  boxShadow: '0 6px 18px rgba(160, 82, 45, 0.25)',
+                  transition: 'all 0.4s ease',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #D4B894, #9C6A3E)',
+                    boxShadow: '0 8px 22px rgba(160, 82, 45, 0.3)',
+                  },
+                }}
+              >
+                {loading ? 'Connexion...' : 'Se connecter'}
+              </Button>
+            </form>
+
+            <Divider sx={{ my: 3 }} />
+
+            <Box textAlign="center">
+              <Typography variant="body2" sx={{ color: '#5c4432' }}>
+                Pas encore de compte ?{' '}
+                <Link
+                  component={RouterLink}
+                  to="/register"
+                  sx={{
+                    color: '#A0522D',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    '&:hover': { color: '#C68642' },
+                  }}
+                >
+                  Créer un compte
+                </Link>
+              </Typography>
+            </Box>
+          </CardContent>
+        </Card>
+      </Container>
     </Box>
   );
 }

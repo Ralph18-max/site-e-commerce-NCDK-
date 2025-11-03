@@ -1,26 +1,58 @@
 import { useState, useEffect } from 'react';
-import api from '../services/api';
 import {
+  Container,
   Box,
   Typography,
+  Card,
+  CardContent,
+  Grid,
   TextField,
   Button,
   Select,
   MenuItem,
   FormControl,
   InputLabel,
-  Paper,
-  Stack,
-  Snackbar,
+  IconButton,
   Alert,
-  Grow,
-  Fade
+  CircularProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Chip,
+  Avatar,
+  Stack,
+  Divider,
+  InputAdornment,
 } from '@mui/material';
+import {
+  Add,
+  Delete,
+  Image,
+  Close,
+  CheckCircle,
+  Euro,
+  Inventory,
+  Category,
+  Store,
+} from '@mui/icons-material';
+import api from '../services/api';
 
 function VendorDashboard() {
   const [produits, setProduits] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [commandes, setCommandes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [success, setSuccess] = useState('');
+  const [error, setError] = useState('');
+
   const [formData, setFormData] = useState({
     nom: '',
     description: '',
@@ -28,27 +60,22 @@ function VendorDashboard() {
     marque: '',
     stock: '',
     categorie: '',
-    image_file: null
+    image: null,
   });
-  const [message, setMessage] = useState({ text: '', severity: 'success' });
-  const [showForm, setShowForm] = useState(false);
-  const [showTitle, setShowTitle] = useState(false);
-  const [activeTab, setActiveTab] = useState('produits'); // produits ou commandes
 
   useEffect(() => {
     fetchMesProduits();
     fetchCategories();
-    fetchCommandes();
-    setTimeout(() => setShowTitle(true), 300);
-    setTimeout(() => setShowForm(true), 600);
   }, []);
 
   const fetchMesProduits = async () => {
     try {
       const response = await api.get('/produits/mes_produits/');
       setProduits(response.data);
+      setLoading(false);
     } catch (err) {
-      console.error(err);
+      setError('Erreur lors du chargement');
+      setLoading(false);
     }
   };
 
@@ -61,203 +88,212 @@ function VendorDashboard() {
     }
   };
 
-  const fetchCommandes = async () => {
-    try {
-      const response = await api.get('/commandes/');
-      setCommandes(response.data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   const handleChange = (e) => {
-    const { name, value, files } = e.target;
-    if (files) {
-      setFormData({ ...formData, [name]: files[0] });
+    if (e.target.name === 'image') {
+      setFormData({ ...formData, image: e.target.files[0] });
     } else {
-      setFormData({ ...formData, [name]: value });
+      setFormData({ ...formData, [e.target.name]: e.target.value });
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+
+    const data = new FormData();
+    data.append('nom', formData.nom);
+    data.append('description', formData.description);
+    data.append('prix', formData.prix);
+    data.append('marque', formData.marque);
+    data.append('stock', formData.stock);
+    data.append('categorie', formData.categorie);
+    if (formData.image) data.append('image', formData.image);
+
     try {
-      const data = new FormData();
-      data.append('nom', formData.nom);
-      data.append('description', formData.description);
-      data.append('prix', formData.prix);
-      data.append('marque', formData.marque);
-      data.append('stock', formData.stock);
-      data.append('categorie', formData.categorie);
-      if (formData.image_file) data.append('image', formData.image_file);
-
-      await api.post('/produits/', data, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-
-      setMessage({ text: 'Produit ajouté !', severity: 'success' });
-      setFormData({
-        nom: '',
-        description: '',
-        prix: '',
-        marque: '',
-        stock: '',
-        categorie: '',
-        image_file: null
-      });
+      await api.post('/produits/', data, { headers: { 'Content-Type': 'multipart/form-data' } });
+      setSuccess('✅ Produit ajouté avec succès !');
+      setFormData({ nom: '', description: '', prix: '', marque: '', stock: '', categorie: '', image: null });
+      setDialogOpen(false);
       fetchMesProduits();
+      setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setMessage({ text: "Erreur lors de l'ajout", severity: 'error' });
+      setError('❌ Erreur lors de l\'ajout du produit');
     }
   };
 
   const supprimerProduit = async (id) => {
-    if (window.confirm('Supprimer ce produit ?')) {
+    if (window.confirm('Êtes-vous sûr de vouloir supprimer ce produit ?')) {
       try {
         await api.delete(`/produits/${id}/`);
-        setMessage({ text: 'Produit supprimé', severity: 'success' });
         fetchMesProduits();
+        setSuccess('✅ Produit supprimé');
+        setTimeout(() => setSuccess(''), 3000);
       } catch (err) {
-        setMessage({ text: "Erreur lors de la suppression", severity: 'error' });
+        setError('❌ Erreur lors de la suppression');
       }
     }
   };
 
-  return (
-    <Box sx={{ p: 3, maxWidth: 1000, mx: 'auto' }}>
-      <Fade in={showTitle} timeout={1000}>
-        <Typography variant="h4" gutterBottom align="center">
-          Dashboard Vendeur
-        </Typography>
-      </Fade>
+  const stats = [
+    { label: 'Total produits', value: produits.length, icon: <Store />, color: '#8b5e34' },
+    { label: 'Stock total', value: produits.reduce((sum, p) => sum + p.stock, 0), icon: <Inventory />, color: '#cfa570' },
+    { label: 'Valeur stock', value: `${produits.reduce((sum, p) => sum + p.prix * p.stock, 0).toFixed(0)}€`, icon: <Euro />, color: '#d1a054' },
+  ];
 
-      {/* Onglets */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mb: 3 }}>
-        <Button
-          variant={activeTab === 'produits' ? 'contained' : 'outlined'}
-          onClick={() => setActiveTab('produits')}
-        >
-          Produits
-        </Button>
-        <Button
-          variant={activeTab === 'commandes' ? 'contained' : 'outlined'}
-          onClick={() => setActiveTab('commandes')}
-        >
-          Commandes
-        </Button>
+  if (loading) {
+    return (
+      <Box sx={{ minHeight: 'calc(100vh - 200px)', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+        <CircularProgress size={60} thickness={4} />
       </Box>
+    );
+  }
 
-      {/* Onglet Produits */}
-      {activeTab === 'produits' && (
-        <Grow in={showForm} timeout={1000}>
-          <Paper sx={{ p: 3, mb: 4 }}>
-            <Typography variant="h5" gutterBottom>
-              Ajouter un produit
-            </Typography>
-            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <TextField label="Nom du produit" name="nom" value={formData.nom} onChange={handleChange} required />
-              <TextField label="Description" name="description" value={formData.description} onChange={handleChange} required multiline minRows={4} />
-              <TextField label="Prix" name="prix" type="number" value={formData.prix} onChange={handleChange} required inputProps={{ step: 0.01 }} />
-              <TextField label="Marque" name="marque" value={formData.marque} onChange={handleChange} required />
-              <TextField label="Stock" name="stock" type="number" value={formData.stock} onChange={handleChange} required />
-              <FormControl fullWidth>
-                <InputLabel>Categorie</InputLabel>
-                <Select name="categorie" value={formData.categorie} onChange={handleChange} required>
-                  <MenuItem value=""><em>Sélectionner une catégorie</em></MenuItem>
-                  {categories.map(cat => (
-                    <MenuItem key={cat.id} value={cat.id}>{cat.nom}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              <Button variant="outlined" component="label">
-                Choisir une image
-                <input type="file" hidden name="image_file" accept="image/*" onChange={handleChange} />
-              </Button>
-
-              {formData.image_file && (
-                <Box sx={{ mt: 2, mb: 2 }}>
-                  <Typography variant="body2">Aperçu de l'image :</Typography>
-                  <img
-                    src={URL.createObjectURL(formData.image_file)}
-                    alt="Aperçu"
-                    style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 8 }}
-                  />
-                </Box>
-              )}
-
-              <Button type="submit" variant="contained" color="primary" size="large"
-                sx={{ fontWeight: 'bold', transition: 'transform 0.3s', '&:hover': { transform: 'scale(1.05)' } }}
-              >
-                Ajouter le produit
-              </Button>
-            </Box>
-          </Paper>
-        </Grow>
-      )}
-
-      {/* Onglet Commandes */}
-      {activeTab === 'commandes' && (
-        <Paper sx={{ p: 3, mb: 4 }}>
-          <Typography variant="h5" gutterBottom>
-            Commandes reçues
-          </Typography>
-          <Stack spacing={2}>
-            {commandes.length === 0 ? (
-              <Typography>Aucune commande pour le moment.</Typography>
-            ) : (
-              commandes.map(cmd => (
-                <Paper key={cmd.id} sx={{ p: 2 }}>
-                  <Typography><strong>Client :</strong> {cmd.client_username}</Typography>
-                  <Typography><strong>Adresse :</strong> {cmd.adresse_livraison}</Typography>
-                  <Typography><strong>Produits :</strong></Typography>
-                  <ul>
-                    {cmd.produits.map((p, i) => (
-                      <li key={i}>{p.nom} x {p.quantite}</li>
-                    ))}
-                  </ul>
-                  <Typography><strong>Total :</strong> {cmd.total} FrancCFA</Typography>
-                </Paper>
-              ))
-            )}
-          </Stack>
-        </Paper>
-      )}
-
-      <Stack spacing={2}>
-        {activeTab === 'produits' && produits.map(produit => (
-          <Paper key={produit.id} sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box>
-              {produit.image && (
-                <img
-                  src={`http://localhost:8001${produit.image}`}
-                  alt={produit.nom}
-                  style={{ maxWidth: 150, maxHeight: 150, marginBottom: 10, borderRadius: 4 }}
-                />
-              )}
-              <Typography variant="h6">{produit.nom}</Typography>
-              <Typography>Prix: {produit.prix} FrancCFA</Typography>
-              <Typography>Stock: {produit.stock}</Typography>
-            </Box>
-            <Button variant="contained" color="error" onClick={() => supprimerProduit(produit.id)}
-              sx={{ transition: 'transform 0.3s', '&:hover': { transform: 'scale(1.05)' } }}
+  return (
+    <Box sx={{ background: 'linear-gradient(180deg, #fdf6f0 0%, #f5e6d5 100%)', minHeight: 'calc(100vh - 200px)', py: 8 }}>
+      <Container maxWidth="xl">
+        {/* Header */}
+        <Box display="flex" justifyContent="space-between" alignItems="center" mb={6}>
+          <Box>
+            <Typography
+              variant="h3"
+              fontWeight={800}
+              gutterBottom
+              sx={{ background: 'linear-gradient(135deg, #8b5e34, #cfa570)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
             >
-              Supprimer
-            </Button>
-          </Paper>
-        ))}
-      </Stack>
+              📊 Dashboard Vendeur
+            </Typography>
+            <Typography variant="h6" color="text.secondary">
+              Gérez vos produits en toute simplicité
+            </Typography>
+          </Box>
+          <Button
+            variant="contained"
+            size="large"
+            startIcon={<Add />}
+            onClick={() => setDialogOpen(true)}
+            sx={{ borderRadius: 3, px: 4, py: 1.5, fontSize: '1.1rem', fontWeight: 700, background: 'linear-gradient(135deg, #8b5e34, #cfa570)' }}
+          >
+            Ajouter un produit
+          </Button>
+        </Box>
 
-      <Snackbar
-        open={!!message.text}
-        autoHideDuration={4000}
-        onClose={() => setMessage({ text: '', severity: 'success' })}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert onClose={() => setMessage({ text: '', severity: 'success' })} severity={message.severity} sx={{ width: '100%' }}>
-          {message.text}
-        </Alert>
-      </Snackbar>
+        {/* Alerts */}
+        {success && <Alert severity="success" sx={{ mb: 3, borderRadius: 2 }}>{success}</Alert>}
+        {error && <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>{error}</Alert>}
+
+        {/* Stats Cards */}
+        <Grid container spacing={3} mb={6}>
+          {stats.map((stat, index) => (
+            <Grid item xs={12} sm={4} key={index}>
+              <Card sx={{ background: `${stat.color}20`, border: `1px solid ${stat.color}55` }}>
+                <CardContent>
+                  <Box display="flex" justifyContent="space-between" alignItems="center">
+                    <Box>
+                      <Typography variant="caption" color="text.secondary">{stat.label}</Typography>
+                      <Typography variant="h4" fontWeight={900}>{stat.value}</Typography>
+                    </Box>
+                    <Avatar sx={{ width: 64, height: 64, bgcolor: `${stat.color}33`, color: stat.color }}>{stat.icon}</Avatar>
+                  </Box>
+                </CardContent>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
+
+        {/* Products Table */}
+        <Card>
+          <CardContent sx={{ p: 0 }}>
+            <Box p={3}><Typography variant="h5" fontWeight={700}>Mes Produits ({produits.length})</Typography></Box>
+            <Divider />
+            {produits.length === 0 ? (
+              <Box textAlign="center" py={10}>
+                <Store sx={{ fontSize: 80, color: 'text.secondary', mb: 2 }} />
+                <Typography variant="h6" color="text.secondary">Aucun produit pour le moment</Typography>
+                <Button variant="contained" startIcon={<Add />} onClick={() => setDialogOpen(true)} sx={{ mt: 3, borderRadius: 3 }}>Ajouter votre premier produit</Button>
+              </Box>
+            ) : (
+              <TableContainer>
+                <Table>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell sx={{ fontWeight: 700 }}>Image</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Nom</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Marque</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Prix</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Stock</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Catégorie</TableCell>
+                      <TableCell align="center" sx={{ fontWeight: 700 }}>Actions</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {produits.map((produit) => (
+                      <TableRow key={produit.id} hover>
+                        <TableCell>
+                          <Avatar src={produit.image ? `http://localhost:8001${produit.image}` : undefined} variant="rounded" sx={{ width: 60, height: 60 }}>
+                            {!produit.image && <Image />}
+                          </Avatar>
+                        </TableCell>
+                        <TableCell><Typography fontWeight={600}>{produit.nom}</Typography></TableCell>
+                        <TableCell>{produit.marque}</TableCell>
+                        <TableCell><Typography fontWeight={700} color="#8b5e34">{produit.prix}€</Typography></TableCell>
+                        <TableCell><Chip label={produit.stock} size="small" color={produit.stock > 10 ? 'success' : 'warning'} /></TableCell>
+                        <TableCell><Chip label={produit.categorie_nom} size="small" /></TableCell>
+                        <TableCell align="center">
+                          <IconButton size="small" color="error" onClick={() => supprimerProduit(produit.id)}><Delete /></IconButton>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Add Product Dialog */}
+        <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 4 } }}>
+          <DialogTitle>
+            <Box display="flex" justifyContent="space-between" alignItems="center">
+              <Typography variant="h5" fontWeight={700}>➕ Ajouter un produit</Typography>
+              <IconButton onClick={() => setDialogOpen(false)}><Close /></IconButton>
+            </Box>
+          </DialogTitle>
+          <form onSubmit={handleSubmit}>
+            <DialogContent dividers>
+              <Stack spacing={3}>
+                <TextField fullWidth label="Nom du produit" name="nom" value={formData.nom} onChange={handleChange} required />
+                <TextField fullWidth label="Description" name="description" value={formData.description} onChange={handleChange} multiline rows={3} required />
+                <Grid container spacing={2}>
+                  <Grid item xs={6}>
+                    <TextField fullWidth label="Prix" name="prix" type="number" value={formData.prix} onChange={handleChange} InputProps={{ endAdornment: <InputAdornment position="end">€</InputAdornment> }} required inputProps={{ step: '0.01' }} />
+                  </Grid>
+                  <Grid item xs={6}>
+                    <TextField fullWidth label="Stock" name="stock" type="number" value={formData.stock} onChange={handleChange} required />
+                  </Grid>
+                </Grid>
+                <TextField fullWidth label="Marque" name="marque" value={formData.marque} onChange={handleChange} required />
+                <FormControl fullWidth required>
+                  <InputLabel>Catégorie</InputLabel>
+                  <Select name="categorie" value={formData.categorie} onChange={handleChange} label="Catégorie">
+                    {categories.map((cat) => <MenuItem key={cat.id} value={cat.id}>{cat.nom}</MenuItem>)}
+                  </Select>
+                </FormControl>
+                <Box>
+                  <Button variant="outlined" component="label" startIcon={<Image />} fullWidth>
+                    Choisir une image
+                    <input type="file" name="image" hidden accept="image/*" onChange={handleChange} />
+                  </Button>
+                  {formData.image && <Typography variant="caption" color="success.main" display="block" mt={1}>✓ {formData.image.name}</Typography>}
+                </Box>
+              </Stack>
+            </DialogContent>
+            <DialogActions sx={{ p: 3 }}>
+              <Button onClick={() => setDialogOpen(false)} variant="outlined" sx={{ borderRadius: 3 }}>Annuler</Button>
+              <Button type="submit" variant="contained" startIcon={<CheckCircle />} sx={{ borderRadius: 3, px: 4, background: 'linear-gradient(135deg, #8b5e34, #cfa570)' }}>Ajouter</Button>
+            </DialogActions>
+          </form>
+        </Dialog>
+      </Container>
     </Box>
   );
 }
