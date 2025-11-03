@@ -53,6 +53,7 @@ class CommandeProduitSerializer(serializers.ModelSerializer):
     class Meta:
         model = CommandeProduit
         fields = '__all__'
+        read_only_fields = ['vendeur']
 
 
 class CommandeSerializer(serializers.ModelSerializer):

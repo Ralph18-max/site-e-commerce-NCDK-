@@ -1,10 +1,27 @@
-import { Link } from 'react-router-dom';
+
+import React, { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import {
+  AppBar,
+  Toolbar,
+  Typography,
+  Button,
+  Box,
+  Menu,
+  MenuItem,
+  IconButton,
+} from '@mui/material';
+import MenuIcon from '@mui/icons-material/Menu';
 
 function Navbar() {
   const token = localStorage.getItem('token');
   const userType = localStorage.getItem('user_type');
   const username = localStorage.getItem('username');
-  
+
+  const [anchorEl, setAnchorEl] = useState(null);
+  const handleMenu = (event) => setAnchorEl(event.currentTarget);
+  const handleClose = () => setAnchorEl(null);
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('refresh');
@@ -14,94 +31,82 @@ function Navbar() {
   };
 
   return (
-    <nav style={styles.nav}>
-      <h1 style={styles.logo}>NCDK</h1>
-      
-      <div style={styles.links}>
-        <Link to="/" style={styles.link}> Accueil</Link>
-        <Link to="/products" style={styles.link}> Produits</Link>
+    <AppBar position="static" sx={{ bgcolor: '#333' }}>
+      <Toolbar sx={{ display: 'flex', justifyContent: 'space-between' }}>
+        {/* Logo */}
+       <Typography
+          variant="h6"
+          component={RouterLink}
+          to="/"
+          sx={{
+          textDecoration: 'none',
+          color: 'white',
+          fontWeight: 'bold',
+          fontFamily: '"Helvetica Neue", Arial, sans-serif', // ou autre police clean
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 1,
+          }}
+          >
         
-        {token ? (
-          <>
-            {/* Menu pour VISITEUR */}
-            {userType === 'visiteur' && (
+         NCDK
+       </Typography>
+        {/* Menu pour mobile */}
+        <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
+          <IconButton color="inherit" onClick={handleMenu}>
+            <MenuIcon />
+          </IconButton>
+          <Menu
+            anchorEl={anchorEl}
+            open={Boolean(anchorEl)}
+            onClose={handleClose}
+          >
+            <MenuItem component={RouterLink} to="/" onClick={handleClose}>Accueil</MenuItem>
+            <MenuItem component={RouterLink} to="/products" onClick={handleClose}>Produits</MenuItem>
+            {!token && (
               <>
-                <Link to="/cart" style={styles.link}> Panier</Link>
+                <MenuItem component={RouterLink} to="/login" onClick={handleClose}>Connexion</MenuItem>
+                <MenuItem component={RouterLink} to="/register" onClick={handleClose}>Inscription</MenuItem>
               </>
             )}
-            
-            {/* Menu pour VENDEUR */}
-            {userType === 'vendeur' && (
-              <>
-                <Link to="/vendor" style={styles.link}>Dashboard Vendeur</Link>
-              </>
+            {token && userType === 'visiteur' && (
+              <MenuItem component={RouterLink} to="/cart" onClick={handleClose}>Panier</MenuItem>
             )}
-            
-            {/* Infos utilisateur */}
-            <span style={styles.username}>
-               {username} ({userType})
-            </span>
-            
-            <button onClick={handleLogout} style={styles.button}>
-              Déconnexion
-            </button>
-          </>
-        ) : (
-          <>
-            <Link to="/login" style={styles.link}>Connexion</Link>
-            <Link to="/register" style={styles.link}> Inscription</Link>
-          </>
-        )}
-      </div>
-    </nav>
+            {token && userType === 'vendeur' && (
+              <MenuItem component={RouterLink} to="/vendor" onClick={handleClose}>Dashboard Vendeur</MenuItem>
+            )}
+            {token && <MenuItem onClick={() => { handleLogout(); handleClose(); }}>Déconnexion</MenuItem>}
+          </Menu>
+        </Box>
+
+        {/* Menu pour desktop */}
+        <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 2 }}>
+          <Button component={RouterLink} to="/" color="inherit">Accueil</Button>
+          <Button component={RouterLink} to="/products" color="inherit">Produits</Button>
+          {!token && (
+            <>
+              <Button component={RouterLink} to="/login" color="inherit">Connexion</Button>
+              <Button component={RouterLink} to="/register" color="inherit">Inscription</Button>
+            </>
+          )}
+          {token && userType === 'visiteur' && (
+            <Button component={RouterLink} to="/cart" color="inherit">Panier</Button>
+          )}
+          {token && userType === 'vendeur' && (
+            <Button component={RouterLink} to="/vendor" color="inherit">Dashboard Vendeur</Button>
+          )}
+          {token && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography sx={{ color: '#ffeb3b' }}>{username} ({userType})</Typography>
+              <Button onClick={handleLogout} variant="contained" color="error" size="small">
+                Déconnexion
+              </Button>
+            </Box>
+          )}
+        </Box>
+      </Toolbar>
+    </AppBar>
   );
 }
-
-const styles = {
-  nav: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '1rem 2rem',
-    backgroundColor: '#333',
-    color: 'white',
-    boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-  },
-  logo: {
-    margin: 0,
-    fontSize: '1.5rem',
-    fontWeight: 'bold',
-  },
-  links: {
-    display: 'flex',
-    gap: '1.5rem',
-    alignItems: 'center',
-  },
-  link: {
-    color: 'white',
-    textDecoration: 'none',
-    fontSize: '1rem',
-    transition: 'color 0.3s',
-  },
-  username: {
-    color: '#ffeb3b',
-    fontSize: '0.9rem',
-    fontWeight: '500',
-    padding: '0.5rem 1rem',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: '20px',
-  },
-  button: {
-    padding: '0.5rem 1rem',
-    backgroundColor: '#ff4444',
-    color: 'white',
-    border: 'none',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '0.9rem',
-    fontWeight: '600',
-    transition: 'background-color 0.3s',
-  },
-};
 
 export default Navbar;

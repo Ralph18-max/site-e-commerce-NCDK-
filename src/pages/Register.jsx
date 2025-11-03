@@ -1,5 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Box,
+  Typography,
+  TextField,
+  Button,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Alert
+} from '@mui/material';
 import api from '../services/api';
 
 function Register() {
@@ -26,109 +37,103 @@ function Register() {
       alert('Inscription réussie ! Vous pouvez vous connecter.');
       navigate('/login');
     } catch (err) {
-      console.error('ERREUR COMPLÈTE:', err.response);  
+      console.error('ERREUR COMPLÈTE:', err.response);
       if (err.response?.data?.username) {
-      setError('Ce nom d\'utilisateur existe déjà !');
-        } else if (err.response?.data?.email) {
+        setError('Ce nom d\'utilisateur existe déjà !');
+      } else if (err.response?.data?.email) {
         setError('Cet email existe déjà !');
-        } else {
+      } else {
         setError('Erreur lors de l\'inscription');
+      }
     }
-  }
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h2>Inscription</h2>
-        {error && <p style={styles.error}>{error}</p>}
-        <form onSubmit={handleSubmit} style={styles.form}>
-          <input
-            type="text"
+    <Box
+      sx={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        minHeight: 'calc(100vh - 80px)',
+        p: 2,
+      }}
+    >
+      <Box
+        sx={{
+          bgcolor: 'background.paper',
+          p: 4,
+          borderRadius: 2,
+          boxShadow: 3,
+          width: '100%',
+          maxWidth: 400,
+        }}
+      >
+        <Typography variant="h4" align="center" gutterBottom>
+          Inscription
+        </Typography>
+
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <TextField
+            label="Nom d'utilisateur"
             name="username"
-            placeholder="Nom d'utilisateur"
             value={formData.username}
             onChange={handleChange}
             required
-            style={styles.input}
+            fullWidth
+            sx={{
+                '& .MuiInputBase-input': { fontSize: '1.2rem' },
+                '& .MuiInputLabel-root': { fontSize: '1rem' },
+              }}
           />
-          <input
+          <TextField
+            label="Email"
             type="email"
             name="email"
-            placeholder="Email"
             value={formData.email}
             onChange={handleChange}
             required
-            style={styles.input}
+            fullWidth
+            sx={{
+                '& .MuiInputBase-input': { fontSize: '1.2rem' },
+                '& .MuiInputLabel-root': { fontSize: '1rem' },
+              }}
           />
-          <input
+          <TextField
+            label="Mot de passe"
             type="password"
             name="password"
-            placeholder="Mot de passe"
             value={formData.password}
             onChange={handleChange}
             required
-            style={styles.input}
+            fullWidth
+            sx={{
+                '& .MuiInputBase-input': { fontSize: '1.2rem' },
+                '& .MuiInputLabel-root': { fontSize: '1rem' },
+              }}
           />
-          <select
-            name="user_type"
-            value={formData.user_type}
-            onChange={handleChange}
-            style={styles.input}
-          >
-            <option value="visiteur">Visiteur</option>
-            <option value="vendeur">Vendeur</option>
-          </select>
-          <button type="submit" style={styles.button}>
+          <FormControl fullWidth>
+            <InputLabel id="user-type-label">Type d'utilisateur</InputLabel>
+            <Select
+              labelId="user-type-label"
+              name="user_type"
+              value={formData.user_type}
+              label="Type d'utilisateur"
+              onChange={handleChange}
+            >
+              <MenuItem value="visiteur">Visiteur</MenuItem>
+              <MenuItem value="vendeur">Vendeur</MenuItem>
+            </Select>
+          </FormControl>
+
+          <Button type="submit" variant="contained" color="success" size="large">
             S'inscrire
-          </button>
-        </form>
-      </div>
-    </div>
+          </Button>
+        </Box>
+      </Box>
+    </Box>
   );
 }
-
-const styles = {
-  container: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: 'calc(100vh - 80px)',
-    padding: '2rem',
-  },
-  card: {
-    backgroundColor: 'white',
-    padding: '2rem',
-    borderRadius: '8px',
-    boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-    width: '100%',
-    maxWidth: '400px',
-  },
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1rem',
-  },
-  input: {
-    padding: '0.8rem',
-    fontSize: '1rem',
-    borderRadius: '4px',
-    border: '1px solid #ddd',
-  },
-  button: {
-    padding: '0.8rem',
-    backgroundColor: '#28a745',
-    color: 'white',
-    border: 'none',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '1rem',
-    fontWeight: 'bold',
-  },
-  error: {
-    color: 'red',
-    marginBottom: '1rem',
-  },
-};
 
 export default Register;

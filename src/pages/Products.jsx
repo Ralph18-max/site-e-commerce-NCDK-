@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { Box, Typography, Card, CardMedia, CardContent, CardActions, Button, CircularProgress, Grid, Snackbar, Alert } from '@mui/material';
 import api from '../services/api';
 
 function Products() {
   const [produits, setProduits] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   useEffect(() => {
     fetchProduits();
@@ -17,110 +19,88 @@ function Products() {
     } catch (err) {
       console.error(err);
       setLoading(false);
+      setSnackbar({ open: true, message: 'Erreur lors du chargement des produits', severity: 'error' });
     }
   };
 
   const ajouterAuPanier = async (produitId) => {
     try {
-      await api.post('/panier/', {
-        produit: produitId,
-        quantite: 1
-      });
-      alert('Produit ajouté au panier !');
+      await api.post('/panier/', { produit: produitId, quantite: 1 });
+      setSnackbar({ open: true, message: 'Produit ajouté au panier !', severity: 'success' });
     } catch (err) {
-      alert('Erreur : Connectez-vous pour ajouter au panier');
+      setSnackbar({ open: true, message: 'Erreur : Connectez-vous pour ajouter au panier', severity: 'error' });
     }
   };
 
-  if (loading) return <p style={styles.loading}>Chargement...</p>;
+  const handleCloseSnackbar = () => setSnackbar({ ...snackbar, open: false });
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh', flexDirection: 'column' }}>
+        <CircularProgress />
+        <Typography variant="h6" sx={{ mt: 2 }}>Chargement...</Typography>
+      </Box>
+    );
+  }
 
   return (
-    <div style={styles.container}>
-      <h2 style={styles.title}>Nos Produits</h2>
-      <div style={styles.grid}>
-        {produits.map(produit => (
-          <div key={produit.id} style={styles.card}>
-            <img 
-               src={produit.image ? `http://localhost:8001${produit.image}` : 'https://via.placeholder.com/300'} 
-              alt={produit.nom}
-              style={styles.image}
-            />
-            <h3 style={styles.productName}>{produit.nom}</h3>
-            <p style={styles.brand}>{produit.marque}</p>
-            <p style={styles.price}>{produit.prix}Franc.CFA</p>
-            <button 
-              onClick={() => ajouterAuPanier(produit.id)}
-              style={styles.button}
+    <Box sx={{ p: 4, maxWidth: 1200, mx: 'auto' }}>
+      <Typography variant="h4" align="center" gutterBottom>
+        Nos Produits
+      </Typography>
+
+      <Grid container spacing={3}>
+        {produits.map((produit) => (
+          <Grid item xs={12} sm={6} md={4} key={produit.id}>
+            <Card 
+              sx={{ 
+                transition: 'transform 0.3s, box-shadow 0.3s', 
+                '&:hover': { transform: 'scale(1.05)', boxShadow: 6 } 
+              }}
             >
-              Ajouter au panier
-            </button>
-          </div>
+              <CardMedia
+                component="img"
+                height="200"
+                image={produit.image ? `http://localhost:8001${produit.image}` : 'https://via.placeholder.com/300'}
+                alt={produit.nom}
+                sx={{ objectFit: 'cover' }}
+              />
+              <CardContent>
+                <Typography variant="h6">{produit.nom}</Typography>
+                <Typography color="text.secondary">{produit.marque}</Typography>
+                <Typography variant="h6" color="primary" sx={{ mt: 1 }}>
+                  {produit.prix} Franc.CFA
+                </Typography>
+              </CardContent>
+              <CardActions>
+                <Button 
+                  variant="contained" 
+                  color="primary" 
+                  fullWidth
+                  onClick={() => ajouterAuPanier(produit.id)}
+                  sx={{ transition: 'transform 0.2s', '&:hover': { transform: 'scale(1.05)' } }}
+                >
+                  Ajouter au panier
+                </Button>
+              </CardActions>
+            </Card>
+          </Grid>
         ))}
-      </div>
-    </div>
+      </Grid>
+
+      {/* Notification */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+    </Box>
   );
 }
-
-const styles = {
-  container: {
-    padding: '2rem',
-    maxWidth: '1200px',
-    margin: '0 auto',
-  },
-  title: {
-    textAlign: 'center',
-    marginBottom: '2rem',
-    fontSize: '2rem',
-  },
-  loading: {
-    textAlign: 'center',
-    padding: '2rem',
-    fontSize: '1.2rem',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
-    gap: '2rem',
-  },
-  card: {
-    backgroundColor: 'white',
-    borderRadius: '8px',
-    padding: '1rem',
-    boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-    transition: 'transform 0.3s',
-  },
-  image: {
-    width: '100%',
-    height: '200px',
-    objectFit: 'cover',
-    borderRadius: '8px',
-    marginBottom: '1rem',
-  },
-  productName: {
-    fontSize: '1.2rem',
-    marginBottom: '0.5rem',
-  },
-  brand: {
-    color: '#666',
-    marginBottom: '0.5rem',
-  },
-  price: {
-    fontSize: '1.5rem',
-    fontWeight: 'bold',
-    color: '#007bff',
-    marginBottom: '1rem',
-  },
-  button: {
-    width: '100%',
-    padding: '0.8rem',
-    backgroundColor: '#007bff',
-    color: 'white',
-    border: 'none',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '1rem',
-    fontWeight: 'bold',
-  },
-};
 
 export default Products;
